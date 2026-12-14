@@ -6,9 +6,11 @@ module.exports = function (program, conf) {
   program
     .command('list-strategies')
     .description('list available strategies')
+    .option('--conf <path>', 'load configuration from this file')
     .action(function (/*cmd*/) {
       var strategies = fs.readdirSync('./extensions/strategies')
       strategies.forEach((strategy) => {
+        if (!fs.existsSync(`./extensions/strategies/${strategy}/strategy.js`)) return
         let strat = require(`../extensions/strategies/${strategy}/strategy`)
         console.log(strat.name.cyan + (strat.name === conf.strategy ? ' (default)'.grey : ''))
         if (strat.description) {
