@@ -6,15 +6,31 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:12
 header{border-bottom:1px solid #293744;padding-bottom:22px}strong{font-size:21px}span,small,p{color:#a7bacb}em{font:600 13px system-ui;letter-spacing:1px;background:#193c39;color:#64e5bd;padding:7px 12px;border-radius:20px}
 h1{font-size:clamp(28px,4vw,48px);margin:8px 0}section,article{background:#101f2e;border:1px solid #243749;border-radius:16px;padding:20px}
 section{margin:18px 0;overflow:auto}article{flex:1;min-width:190px}b{display:block;font-size:23px;margin-top:8px}svg{width:100%;margin:12px 0}table{width:100%;white-space:nowrap}td,th{text-align:right;padding:10px;border-bottom:1px solid #28394b}th{color:#96acbe;font-weight:400}td:first-child,th:first-child{text-align:left}h2{font-size:19px;margin:0 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}
+nav a,select,button{color:#c4d5e5;background:#112235;border:1px solid #293d51;border-radius:9px;padding:10px 15px;text-decoration:none;font:inherit;cursor:pointer}
+nav a:hover,nav a[aria-current],button:hover{color:#66eac6;border-color:#42aa99;background:#143232}
+select{max-width:100%}iframe{width:100%;height:72vh;border:0;border-radius:10px;background:white;margin-top:12px}
+#plot{height:540px;width:100%}#plot canvas{max-width:100%}
 </style>
 <header><strong>ZenTrade AI</strong><em>PAPER TRADING</em><span id="status">Verbinde …</span></header>
-<section><div class="row"><div><small>BINANCE SPOT · BTC / USDT</small><h1 id="price">–</h1></div><div>MACD 12 / 26 / 9 · 1 min<p id="signal"></p></div></div>
+<nav aria-label="Hauptnavigation">
+<a href="/">Übersicht</a><a href="/charts">Live-Charts</a><a href="/history">Handelsverlauf</a><a href="/stats">Statistik</a><a href="/classic">Zenbot Classic</a><a href="/reports">Simulationen</a>
+<a href="/backtests">Backtesting</a></nav>
+<section id="extra" hidden>
+<div class="row"><h2 id="heading"></h2><select hidden id="choice" aria-label="Ansicht wählen"></select></div>
+<p id="note"></p><div id="plot" hidden></div>
+<iframe hidden id="frame" title="Zenbot-Bericht"></iframe>
+</section>
+<section id="overview"><div class="row"><div><small>BINANCE SPOT · BTC / USDT</small><h1 id="price">–</h1></div><div>MACD 12 / 26 / 9 · 1 min<p id="signal"></p></div></div>
 <svg viewBox="0 0 1000 200"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#4de2c1" stop-opacity=".28"/><stop offset="100%" stop-color="#4de2c1" stop-opacity="0"/></linearGradient></defs><polygon id="fill" fill="url(#fade)"/><polyline id="line" stroke="#52dfbc" stroke-width="2.5" fill="none"/></svg>
 <div class="row"><small id="range"></small><small id="times"></small></div></section>
 <div class="row"><article><span>Depot · USDT</span><b id="total">–</b></article><article><span>Ergebnis · USDT</span><b id="profit">–</b></article><article><span>Verfügbar · USDT</span><b id="cash">–</b></article><article><span>Bestand · BTC</span><b id="btc">–</b></article></div>
 <section><h2 id="count">Simulierte Ausführungen</h2><p id="empty">Warte auf das erste passende Signal.</p>
 <table><thead><tr><th>Zeit</th><th>Aktion</th><th>Preis · USDT</th><th>BTC</th><th>Gebühr · USDT</th><th>Ergebnis · USDT</th></tr></thead><tbody id="rows"></tbody></table></section>
 <small>Startkapital 1.000 USDT · 0,10 % simulierte Gebühr je Ausführung · Keine echten Orders · Kurse alle 10 Sekunden</small>
+<section id="marketBox" hidden><h2>Marktübersicht · 24 h</h2><div id="markets"></div></section>
+<script src="/markets.js"></script>
+<script src="/views.js"></script>
 <script>
 const el=id=>document.getElementById(id),set=(id,v)=>el(id).textContent=v
 const fmt=(n,d=2)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})
@@ -38,6 +54,7 @@ async function refresh(){
  const tr=el('rows').insertRow()
  for(const v of [new Date(t.time).toLocaleString('de-DE'),t.action==='buy'?'Kauf':'Verkauf',fmt(t.price),fmt(t.size,8),fmt(t.fee,4),t.pnl==null?'–':fmt(t.pnl,4)])tr.insertCell().textContent=v
  }
+ window.dispatchEvent(new CustomEvent('paper-update',{detail:s}))
  }catch(e){set('status','Pausiert · '+e.message);el('status').style.color='#ffb871'}
  setTimeout(refresh,5000)
 }

@@ -56,6 +56,8 @@ function start(){
   fs.mkdirSync(dir,{recursive:true})
   const html=fs.readFileSync(path.join(__dirname,'../templates/paper.html'))
   const views=require('./paper-views')(html)
+  const backtests=require('./paper-backtests').service(dir)
+  const markets=require('./paper-markets')(backtests.pairs)
   let state=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):
     {cash:1000,btc:0,time:0,count:0,trades:[],since:Date.now()}
   let feed={error:'Warte auf Binance'}
@@ -84,11 +86,18 @@ function start(){
     setTimeout(poll,delay)
   }
   http.createServer((req,res)=>{
+    if(req.method==='GET' && req.url==='/markets')return markets(res)
+    if(req.url==='/api/backtests')return backtests(req,res)
+    if(req.method==='GET' && req.url==='/backtests'){
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+        'Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'"})
+      return res.end(html.toString().split('<section id="extra"')[0]+fs.readFileSync(path.join(__dirname,'../templates/paper-backtests.html'),'utf8'))
+    }
     if(req.method==='GET' && views(req.url,res,state,feed)) return
     const api=req.url==='/trades'
     if(req.method!=='GET'||(!api && req.url!=='/')) return res.writeHead(404).end()
     res.writeHead(200,{'Content-Type':(api?'application/json':'text/html')+'; charset=utf-8',
-      'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'"})
+      'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
     res.end(api?JSON.stringify({...state,...feed,mode:'paper',symbol:'BTCUSDT',fee,now:Date.now()}):html)
   }).listen(17381,'127.0.0.1',poll)
 }

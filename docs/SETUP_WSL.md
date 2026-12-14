@@ -2,6 +2,18 @@
 
 ## Paper-Dashboard mit öffentlichen Binance-Kursen
 
+### Hintergrundtests und Marktübersicht
+
+Öffne [Backtesting](http://127.0.0.1:17381/backtests). Die lokale Liste startet mit dem Paper-Paar BTCUSDT. Ergänze Binance-Spot-Symbole durch Komma getrennt. Wähle Strategie, Kerzendauer, 1 bis 30 Tage, Startkapital je Paar und Gebühr pro Ausführung. Klicke auf **Liste und Parameter speichern**. Wähle ein Paar oder **Alle freigegebenen Paare** und anschließend **Im Hintergrund starten**.
+
+Der Test läuft unabhängig vom Browser im Webprozess. Die Paare werden nacheinander mit öffentlichen Binance-Kerzen und getrennten virtuellen Konten ausgewertet. MACD und RSI verwenden 180 Kerzen Vorlauf. Die Ausführung erfolgt zur nächsten Eröffnung. Offene Positionen werden zum Schlusskurs bewertet. Gebühren sind einstellbar, Slippage ist nicht enthalten. Die letzten zehn Läufe bleiben in `data/paper-btc/backtests.json`. Ein Neustart unterbricht einen aktiven Test.
+
+Übersicht und Zenbot Classic zeigen die 24-Stunden-Daten dieser Liste. Die Liste erteilt keine Handelserlaubnis und wird nicht mit der Binance-API-Whitelist synchronisiert. Die laufende Paper-Strategie bleibt auf BTCUSDT.
+
+Über die Navigation wechselst du zwischen Übersicht, [Live-Charts](http://127.0.0.1:17381/charts), [Handelsverlauf](http://127.0.0.1:17381/history), [Statistik](http://127.0.0.1:17381/stats), [Zenbot Classic](http://127.0.0.1:17381/classic) und [Simulationen](http://127.0.0.1:17381/reports).
+Die Live-Charts zeigen Minutenkerzen und Volumen für 30, 60 oder 180 Minuten.
+Die Statistik wertet die letzten 100 Ausführungen aus. Zenbot Classic zeigt eine Momentaufnahme. Unter Simulationen findest du gespeicherte Berichte und historische Beispiele, die vom Paper-Konto getrennt bleiben.
+
 Öffne [das lokale Dashboard](http://127.0.0.1:17381/) in Windows. In WSL steuern diese Befehle die Sitzung.
 
 ```bash

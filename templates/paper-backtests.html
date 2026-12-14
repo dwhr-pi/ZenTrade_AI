@@ -1,0 +1,90 @@
+<style>
+input,textarea{background:#09121c;border:1px solid #395269;color:white;border-radius:8px;font:inherit;padding:10px;width:100%}
+label{display:grid;gap:8px;flex:1;min-width:135px;color:#bcd1de}
+button:disabled,fieldset:disabled{opacity:.55}fieldset{border:0;padding:0;margin:0}
+button.primary{color:#08241c;background:#55dfbe;font-weight:600}
+progress{width:100%;accent-color:#55dfbe}summary{cursor:pointer;padding:12px 0}
+</style>
+<h1>Backtesting</h1>
+<p>Binance Spot · Öffentliche Kursdaten · Unabhängig vom Paper-Konto</p>
+<section><h2>Lokale Freigabeliste</h2>
+<p>Trage die gewünschten Binance-Symbole durch Komma oder Leerzeichen getrennt ein. Kein Zugriff auf die API-Whitelist deines Kontos. Die Freigabe gilt nur für historische Tests.</p>
+<form id="settings"><fieldset id="fields">
+<textarea id="pairs" rows="2" placeholder="Beispiel: BTCUSDT, ETHUSDT" aria-label="Binance-Symbole"></textarea>
+<div class="row" style="margin:18px 0">
+<label>Strategie<select id="strategy"><option value="macd">MACD</option><option value="rsi">RSI</option></select></label>
+<label>Kerzen<select id="interval"><option>1m</option><option>5m</option><option>15m</option><option>1h</option></select></label>
+<label>Tage<input id="days" type="number" min="1" max="30" required></label>
+<label>Kapital je Paar<input id="capital" type="number" min="1" max="1000000000" step="any" required></label>
+<label>Gebühr in %<input id="fee" type="number" min="0" max="5" step="any" required></label>
+</div><button>Liste und Parameter speichern</button></fieldset></form>
+<p id="info" role="status"></p></section>
+<section><div class="row"><select id="target" aria-label="Paar für den Test"></select>
+<button class="primary" id="start" disabled>Im Hintergrund starten</button><button id="stop" disabled>Abbrechen</button></div>
+<p id="state"></p><progress id="progress" hidden></progress>
+<small>Der Test läuft bei geschlossenem Browser weiter, solange der Paper-Webprozess aktiv ist. Nach einem Neustart abgebrochene Läufe erneut starten.</small></section>
+<section><h2>Letzte zehn Läufe</h2><div id="runs"></div></section>
+<small>180 Kerzen Vorlauf · Ausführung zur nächsten Eröffnung · 99 % Einsatz · vollständiger Verkauf · keine Slippage. Endwert in der jeweiligen Kurswährung inklusive offener Position zum Schlusskurs. Drawdown auf Basis der Schlusskurse.</small>
+<script>
+document.title='Backtesting · ZenTrade AI'
+document.querySelector('a[href="/backtests"]').setAttribute('aria-current','page')
+const $=id=>document.getElementById(id)
+let dirty=false,initial=true,busy=false,last=''
+$('settings').oninput=()=>{dirty=true;$('start').disabled=true;$('info').textContent='Änderungen vor dem Start speichern.'}
+function show(data){
+ const c=data.config,r=data.runs[0],running=r?.status==='läuft'
+ if(initial){
+   for(const k of Object.keys(c))$(k).value=k==='pairs'?c.pairs.join(', '):c[k]
+   initial=false
+ }
+ if(last!==JSON.stringify(c.pairs)){
+   last=JSON.stringify(c.pairs)
+   $('target').replaceChildren(new Option('Alle freigegebenen Paare ('+c.pairs.length+')','*'),...c.pairs.map(p=>new Option(p,p)))
+ }
+ $('fields').disabled=running
+ $('start').disabled=running||dirty||!c.pairs.length
+ $('stop').disabled=!running
+ $('target').disabled=running
+ $('state').textContent=r?('Letzter Lauf · '+r.status+' · '+r.results.length+' / '+r.config.pairs.length+(running&&r.current?' · '+r.current:'')):'Noch kein Test gestartet.'
+ $('progress').hidden=!running
+ if(running){$('progress').max=r.config.pairs.length;$('progress').value=r.results.length}
+ const open=[...$('runs').children].map(d=>d.open)
+ $('runs').replaceChildren()
+ for(const [i,run] of data.runs.entries()){
+   const d=document.createElement('details'),head=document.createElement('summary'),table=document.createElement('table')
+   const cfg=run.config
+   d.open=open[i]??i===0
+   head.textContent=[cfg.strategy.toUpperCase(),cfg.interval,cfg.days+' Tage bis '+new Date(run.end).toLocaleString('de-DE'),cfg.capital+' je Paar',cfg.fee+' %',run.status].join(' · ')
+   d.append(head,table)
+   $('runs').append(d)
+   const row=table.insertRow()
+   for(const h of ['Paar','Endwert','Rendite','Max. Drawdown','Käufe','Verkäufe','Gewinner','Position']){const th=document.createElement('th');th.textContent=h;row.append(th)}
+   for(const t of run.results){
+     const tr=table.insertRow()
+     for(const v of t.error?[t.symbol,t.error]:[t.symbol,t.value.toFixed(4),t.percent.toFixed(2)+' %',t.drawdown.toFixed(2)+' %',t.buys,t.sells,t.wins,t.open?'offen':'geschlossen'])tr.insertCell().textContent=v
+   }
+ }
+}
+async function load(command){
+ if(busy&&!command)return
+ busy=true
+ try{
+  const response=await fetch('/api/backtests',command?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)}:{})
+  const data=await response.json()
+  if(!response.ok)throw Error(data.error)
+  if(command?.action==='save'){dirty=false;initial=true;$('info').textContent='Gespeichert.'}
+  if(command?.action==='start')$('info').textContent='Test gestartet.'
+  show(data)
+  $('status').textContent='Backtest-Dienst erreichbar'
+ }catch(error){$('info').textContent=error.message;$('status').textContent='Anfrage fehlgeschlagen'}
+ finally{busy=false}
+}
+$('settings').onsubmit=e=>{
+ e.preventDefault()
+ load({action:'save',config:{pairs:$('pairs').value.toUpperCase().split(/[,;\s]+/).filter(Boolean).map(p=>p.replace(/[-/]/g,'')),strategy:$('strategy').value,interval:$('interval').value,days:+$('days').value,fee:+$('fee').value,capital:+$('capital').value}})
+}
+$('start').onclick=()=>load({action:'start',selected:$('target').value})
+$('stop').onclick=()=>load({action:'stop'})
+load()
+setInterval(()=>load(),4000)
+</script></html>

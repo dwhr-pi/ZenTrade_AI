@@ -13,7 +13,7 @@ case "${1:-}" in
         echo 'Paper-Dashboard: http://127.0.0.1:17381/'
         ;;
       stop) touch data/paper-btc/stop ;;
-      status) curl -fsS http://127.0.0.1:17381/trades | python3 -c 'import json,sys; raw=sys.stdin.read(); s=json.loads(raw) if raw else sys.exit(1); s.pop("points",None); s.pop("trades",None); print(json.dumps(s,indent=2))' ;;
+      status) curl -fsS http://127.0.0.1:17381/trades | python3 -c 'import json,sys; raw=sys.stdin.read(); s=json.loads(raw) if raw else sys.exit(1); s.pop("candles",None); s.pop("points",None); s.pop("trades",None); print(json.dumps(s,indent=2))' ;;
       *) echo 'paper-web [start|status|stop]' >&2; exit 2 ;;
     esac
     exit 0 ;;
