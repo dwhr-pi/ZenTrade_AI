@@ -1,9 +1,62 @@
 # ZenTrade AI unter Ubuntu in WSL
 
+## Paper-Dashboard mit öffentlichen Binance-Kursen
+
+Öffne [das lokale Dashboard](http://127.0.0.1:17381/) in Windows. In WSL steuern diese Befehle die Sitzung.
+
+```bash
+cd ~/ZenTrade_AI
+./zentrade_ai paper-web start
+./zentrade_ai paper-web status
+./zentrade_ai paper-web stop
+```
+
+Der separate Prozess nutzt die Zenbot-MACD-Strategie, öffentliche BTCUSDT-Minutenkerzen und eine eigene simulierte Abrechnung ohne Kontozugriff. Er lädt keine conf.js. Startwert 1.000 USDT, Einsatz 99 % bei Kauf, vollständiger Verkauf, je 0,10 % simulierte Gebühr, keine Slippage. Die Ausführung erfolgt zum ersten abgerufenen Kurs nach dem Signal einer abgeschlossenen Kerze. Bei Datenlücken werden keine Ausführungen nachgeholt.
+
+Die Sitzung zentrade-paper läuft mit tmux und Node 22.23.5 aus nvm. Der Prozess startet nach Abstürzen erneut. Nach Windows-Neustart oder WSL-Shutdown erneut start ausführen. Kontostand und letzte 100 Ausführungen liegen lokal in data/paper-btc/state.json. Stoppen schließt keine Position.
+
 Für den lokalen CSV-Betrieb eine eigene Kopie im Linux-Dateisystem
 verwenden. Der Windows-Checkout und Ubuntu dürfen sich kein
 `node_modules` teilen. Die Abhängigkeiten kommen aus `package-lock.json`.
 Das alte Modularchiv wird nicht benötigt.
+
+## Ubuntu-Dateien im Windows-Explorer finden
+
+Kopiere den gewünschten Windows-Pfad in die Adressleiste des Explorers.
+Die Beispiele gelten für die WSL-Distribution `Ubuntu` und den Linux-Benutzer `ubuntu`.
+
+| Inhalt | Ubuntu | Windows-Explorer |
+|---|---|---|
+| Systemweite Linux-Konfiguration | `/etc` | `\\wsl.localhost\Ubuntu\etc` |
+| Persönlicher Ordner | `/home/ubuntu` | `\\wsl.localhost\Ubuntu\home\ubuntu` |
+| ZenTrade-Laufzeitkopie | `~/ZenTrade_AI` | `\\wsl.localhost\Ubuntu\home\ubuntu\ZenTrade_AI` |
+| Aktive Projektkonfiguration in WSL | `~/ZenTrade_AI/conf.js` | `\\wsl.localhost\Ubuntu\home\ubuntu\ZenTrade_AI\conf.js` |
+| Windows-Laufwerk C | `/mnt/c` | `C:\` |
+
+Um `/etc` direkt aus Ubuntu im Explorer zu öffnen, führe im WSL-Terminal Folgendes aus.
+
+```bash
+cd /etc && explorer.exe .
+```
+
+### Welche Konfiguration verwendet ZenTrade?
+
+Bei einem Start aus `~/ZenTrade_AI` verwendet ZenTrade die dortige `conf.js`.
+Die Datei im Windows-Repository unter `C:\Users\Daniel\Documents\GitHub\ZenTrade_AI\conf.js`
+ist eine separate Kopie. Änderungen werden nicht automatisch synchronisiert.
+Für die [Binance-Diagnose](BINANCE_API_DE.md) musst du in `/etc` nichts ändern.
+
+### Speicherort der virtuellen Festplatte
+
+WSL 2 speichert das Linux-Dateisystem einschließlich `/etc` und `/home/ubuntu`
+in einer virtuellen Festplatte. Auf dieser Ubuntu-Installation liegt sie unter
+
+```text
+%LOCALAPPDATA%\Packages\CanonicalGroupLimited.Ubuntu_79rhkp1fndgsc\LocalState\ext4.vhdx
+```
+
+Der Speicherort kann bei anderen Installationen abweichen. Bearbeite einzelne
+Dateien in Ubuntu oder über `\\wsl.localhost\Ubuntu\`. Lass die VHDX-Datei unverändert.
 
 ## Einmalige Installation in einer frischen Kopie
 

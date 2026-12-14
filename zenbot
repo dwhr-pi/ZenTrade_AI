@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+case "${1:-}" in
+  paper-web)
+    mkdir -p data/paper-btc
+    case "${2:-start}" in
+      start)
+        if ! tmux has-session -t '=zentrade-paper' 2>/dev/null; then
+          rm -f data/paper-btc/stop
+          tmux new-session -d -s zentrade-paper -c "$PWD" 'bash scripts/paper-web.sh'
+        fi
+        echo 'Paper-Dashboard: http://127.0.0.1:17381/'
+        ;;
+      stop) touch data/paper-btc/stop ;;
+      status) curl -fsS http://127.0.0.1:17381/trades | python3 -c 'import json,sys; raw=sys.stdin.read(); s=json.loads(raw) if raw else sys.exit(1); s.pop("points",None); s.pop("trades",None); print(json.dumps(s,indent=2))' ;;
+      *) echo 'paper-web [start|status|stop]' >&2; exit 2 ;;
+    esac
+    exit 0 ;;
+esac
+if [[ ${1:-} == binance-test ]]; then
+  shift
+  exec python3 -I scripts/binance_test.py "$@"
+fi
+if [[ ${1:-} != sim || ${2:-} != stub.BTC-USD ]]; then
+  echo 'Lokaler Simulator: ./zenbot sim stub.BTC-USD [Optionen]' >&2
+  exit 2
+fi
+nodebin="$HOME/.nvm/versions/node/v14.21.3/bin/node"
+mkdir -p simulations
+exec "$nodebin" zenbot.js "$@" --conf ./conf-examples/csv.conf.js

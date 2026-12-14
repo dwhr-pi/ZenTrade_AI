@@ -1,5 +1,7 @@
 ![zenbot logo](assets/logo.png)
 
+[Binance unter WSL einrichten und Handelsrechte prüfen](docs/BINANCE_API_DE.md)
+
 > Um dem Pfad zu folgen: “Schauen Sie zum Meister, folgen Sie dem Meister, gehen Sie mit dem Meister, sehen Sie durch den Meister und werden Sie der Meister.”
 > – Zenbot-Sprichwort
 
